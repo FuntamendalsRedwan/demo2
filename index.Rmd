@@ -1,0 +1,167 @@
+---
+title: An R Markdown document converted from "Applying_Fun_R.ipynb"
+output: html_document
+---
+
+# Applying functions in R
+
+Installing to tead Excel files:
+
+```{r}
+# install.packages('rio') # install if not already
+```
+
+# reading data
+
+```{r}
+# file location of the data in my github repo
+linkGit="https://github.com/FuntamendalsRedwan/demo2/raw/refs/heads/main/FSI-2023-DOWNLOAD.xlsx"
+
+# library(rio) # package needed
+fragility23=rio::import(file = linkGit) #data stored here
+```
+
+```{r}
+str(fragility23) # checking the data types of the columns
+```
+
+## Apply square root function?
+
+```{r}
+# whole DF?
+# sqrt(fragility23) # error since country and rank are strings
+```
+
+```{r}
+# several columns (only numerical)
+
+sqrt(fragility23[,4:5]) # takes the square root of columns 4 and 5
+```
+
+```{r}
+# one column
+sqrt(fragility23$Total) # sqrt's the totla column only
+```
+
+```{r}
+# one value
+sqrt(fragility23$Total[1]) # sqrt of the first element in column total
+```
+
+## Applying **sum()**:
+
+```{r}
+# sum everything
+sum(fragility23[,4:5]) # sum together all the number in columns 4 and 5 together
+```
+
+```{r}
+# sum by column
+print(apply(fragility23[,4:5],2,sum)) # sums each column individually 
+```
+
+```{r}
+#notice
+typeof(apply(fragility23[,4:5],2,sum)) # checks that data type of the summed answer. It has a decimal, so its a double
+```
+
+If you do not see **list**, then it is a vector. ⏫
+
+```{r}
+# sum by row
+print(apply(fragility23[,4:5],1,sum)) # sums together each row from the 2 columns selected
+```
+
+### Apply by iterating:
+
+```{r}
+print(lapply(fragility23[,4:5],sum)) # sums the columns individually since it takes each list item separately
+```
+
+Notice output of **lapply**:
+
+```{r}
+typeof(lapply(fragility23[,4:5],sum)) # lapply outputs a list of the answer of the things it did
+```
+
+```{r} 
+class(lapply(fragility23[,4:5],sum)) # lapply outputs a list of the answer of the things it did
+```
+
+Notice output of **sapply**:
+
+```{r}
+print(sapply(fragility23[,4:5],sum)) # like apply, but does split for different columns
+```
+
+```{r}
+class(sapply(fragility23[,4:5],sum)) # class of the outputting data
+```
+
+Similarly:
+
+```{r}
+print(lapply(fragility23[,4:5],sqrt)) # does the sqrt to each element in each column
+```
+
+```{r}
+class(lapply(fragility23[,4:5],sqrt)) # the output is a list since it does the sqrt to each item and prints it all
+```
+
+```{r}
+print(sapply(fragility23[,4:5],sqrt)) # keeps the existing column stucture and applyies to each item individually
+```
+
+```{r}
+class(sapply(fragility23[,4:5],sqrt)) # output is still in the column format it was sent into the input
+```
+
+Now our own function:
+
+```{r}
+theOnesOK = function(DF_country_and_variable) { # defines function and has 1 input variable
+  variable_values <- DF_country_and_variable[,2] # stores all items in column 2
+  avg_value <- mean(variable_values, na.rm = TRUE) # takes average of column 2
+  is_above <- ifelse(variable_values > avg_value, "Above Average", "Below/At Average") # sorts each item in the list to a string denoting greater or less than average
+  DF_country_and_variable$Status <- is_above # adds the result into a column in the input data
+  return(DF_country_and_variable) # sends back the input with the new column added on
+}
+```
+
+```{r}
+theOnesOK(fragility23[,c('Country','S1: Demographic Pressures')]) # runs the function above
+```
+
+OK Ones 2 from Canvas
+```{r}
+theOnesOK2 = function(DF, DFvariable, CountryColumn='Country') { # takes in the dataset, the name of the column to sort and can take in the name of the column country
+  variable_values <- DF[,DFvariable] # stores only the column that we need to do math for
+  avg_value <- mean(variable_values, na.rm = TRUE) # calculates the average of DFvariable
+  is_above <- ifelse(variable_values > avg_value, "Above Average", "Below/At Average") # sorts each item in the list to a string denoting greater or less than average
+  newname = paste('Status_on', DFvariable) # gets a string that combimes the words "Status_on " with the column name we did math on earlier
+  DF[,newname] <- is_above # add the column to the input data
+  return(DF[,c(CountryColumn, newname)]) # returns only the country list and the text of above/below avg
+}
+```
+
+```{r}
+theOnesOK2(fragility23[,c('Country','S1: Demographic Pressures')], 'S1: Demographic Pressures') # testing the function from canvas
+```
+
+OneOK2 adds in the feature to name the columns you want to sort above of below avg. In OneOK, it always took the second column as the one to take the avg of. 
+Also, OeOK2 only outputs the country name and the new test column whereas the old oneOK printed out all columns, new and old.
+
+
+```{r}
+mystery=function(DF,positionsToUse,CountryColumn='Country'){ # takes in the dataset, which columns to do the avg on and the country column name
+  newDF=DF[,c(CountryColumn),drop = FALSE] # create a dataframe that only has the country column
+  average='average' # the name text that will be used for the average column
+  newDF[,average]=apply(DF[,positionsToUse],1,mean,na.rm = TRUE) # take the row average of the colums specifies in positionsToUse and put then into the new column average that is appended to the end of newDF
+  return(newDF[,c(CountryColumn,average)]) # return the country and the averages calculated earlier
+}
+```
+
+```{r}
+mystery(fragility23,4:6) # example use case of the mystery function
+```
+
